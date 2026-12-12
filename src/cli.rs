@@ -240,7 +240,9 @@ mod tests {
         let args = Cli::try_parse_from(["primage", "skill"]).unwrap();
         assert_eq!(args.command, Some(Command::Skill));
         assert!(args.inputs.is_empty());
-        assert!(SKILL_MD.starts_with("---\nname: primage\n"));
+        let mut lines = SKILL_MD.lines();
+        assert_eq!(lines.next(), Some("---"));
+        assert_eq!(lines.next(), Some("name: primage"));
     }
 
     #[test]

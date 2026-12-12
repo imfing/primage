@@ -8,7 +8,7 @@ use std::fmt::{self, Write as _};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use image::metadata::Orientation;
 use image::{DynamicImage, ImageDecoder, ImageReader};
 
@@ -363,10 +363,8 @@ fn resolve_format(input: &Path, args: &Cli) -> Result<Format> {
     }
     if let Some(out) = &args.output {
         let dir_target = args.inputs.len() > 1 || out.is_dir();
-        if !dir_target {
-            if let Some(format) = Format::from_path(out) {
-                return Ok(format);
-            }
+        if !dir_target && let Some(format) = Format::from_path(out) {
+            return Ok(format);
         }
     }
     if let Some(format) = Format::from_path(input) {
@@ -735,8 +733,10 @@ mod tests {
         let plan = plan(&input.0, &args, &mut HashSet::new()).unwrap();
         let report = run(&plan, &args, None).unwrap();
 
-        assert!(!report
-            .format_with_verbosity(args.verbose)
-            .contains("orientation:"));
+        assert!(
+            !report
+                .format_with_verbosity(args.verbose)
+                .contains("orientation:")
+        );
     }
 }

@@ -1,6 +1,6 @@
 //! Preprocessors: rotate and resize.
 
-use image::{imageops, RgbaImage};
+use image::{RgbaImage, imageops};
 
 use crate::cli::Rotation;
 
@@ -70,7 +70,7 @@ fn resolve_dimensions(
 
 #[cfg(test)]
 mod tests {
-    use image::{imageops, RgbaImage};
+    use image::{RgbaImage, imageops};
 
     use super::{fit_width, resolve_dimensions};
 

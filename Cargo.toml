@@ -1,12 +1,14 @@
 [package]
 name = "primage"
 version = "0.2.1"
-edition = "2021"
+edition = "2024"
+rust-version = "1.88"
 description = "A fast CLI for compressing and converting images (JPEG, PNG, WebP, AVIF, QOI)"
 license = "Apache-2.0"
 repository = "https://github.com/imfing/primage"
 keywords = ["image", "compression", "avif", "webp", "oxipng"]
 categories = ["command-line-utilities", "multimedia::images"]
+exclude = [".github/", "assets/"]
 
 [features]
 default = ["avif", "mozjpeg", "libwebp"]
@@ -21,7 +23,7 @@ libwebp = ["dep:webp"]
 
 [dependencies]
 anyhow = "1"
-base64 = "0.22"
+base64 = "0.23"
 clap = { version = "4", features = ["derive"] }
 image = { version = "0.25", default-features = false, features = [
     "bmp",
@@ -56,3 +58,4 @@ rustix = { version = "1", features = ["termios"] }
 [profile.release]
 lto = true
 codegen-units = 1
+strip = "symbols"

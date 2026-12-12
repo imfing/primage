@@ -12,7 +12,7 @@ use anyhow::{Context, Result, bail};
 use image::metadata::Orientation;
 use image::{DynamicImage, ImageDecoder, ImageReader};
 
-use crate::cli::Cli;
+use crate::cli::{Cli, ResizeFilter};
 use crate::codecs::{self, Format};
 use crate::transform;
 
@@ -198,12 +198,7 @@ pub fn run(plan: &Plan, args: &Cli, preview_pixel_width: Option<u32>) -> Result<
     match (args.resize, args.max_size) {
         (Some(geometry), _) => {
             let before = img.dimensions();
-            img = transform::resize(
-                &img,
-                geometry.width,
-                geometry.height,
-                args.resize_filter.into(),
-            );
+            img = transform::resize(&img, geometry.width, geometry.height, args.resize_filter);
             transforms.push(format!(
                 "resize {}×{} → {}×{}, {:?}",
                 before.0,
@@ -215,7 +210,7 @@ pub fn run(plan: &Plan, args: &Cli, preview_pixel_width: Option<u32>) -> Result<
         }
         (None, Some(max)) => {
             let before = img.dimensions();
-            img = transform::fit_within(&img, max, args.resize_filter.into());
+            img = transform::fit_within(&img, max, args.resize_filter);
             transforms.push(format!(
                 "max-size {max}: {}×{} → {}×{}, {:?}",
                 before.0,
@@ -283,9 +278,7 @@ pub fn run(plan: &Plan, args: &Cli, preview_pixel_width: Option<u32>) -> Result<
             encoded_preview
                 .as_ref()
                 .or_else(|| plan.output.is_none().then_some(&img))
-                .map(|source| {
-                    transform::fit_width(source, width, image::imageops::FilterType::Lanczos3)
-                })
+                .map(|source| transform::fit_width(source, width, ResizeFilter::Lanczos3))
         });
 
     let timings = StageTimings {

@@ -25,6 +25,7 @@ libwebp = ["dep:webp"]
 anyhow = "1"
 base64 = "0.23"
 clap = { version = "4", features = ["derive"] }
+fast_image_resize = { version = "6", features = ["image", "only_u8x4", "rayon"] }
 image = { version = "0.25", default-features = false, features = [
     "bmp",
     "gif",

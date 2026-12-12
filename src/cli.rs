@@ -156,19 +156,6 @@ pub enum ResizeFilter {
     Nearest,
 }
 
-impl From<ResizeFilter> for image::imageops::FilterType {
-    fn from(filter: ResizeFilter) -> Self {
-        use image::imageops::FilterType as F;
-        match filter {
-            ResizeFilter::Triangle => F::Triangle,
-            ResizeFilter::Catrom => F::CatmullRom,
-            ResizeFilter::Gaussian => F::Gaussian,
-            ResizeFilter::Lanczos3 => F::Lanczos3,
-            ResizeFilter::Nearest => F::Nearest,
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

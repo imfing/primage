@@ -146,7 +146,6 @@ the same operating system and architecture without installing codec libraries.
 - [ ] JPEG XL decoding through `jxl` (`jxl-rs`) or `jxl-oxide`
 - [ ] AVIF decoding when a suitable pure-Rust decoder matures
 - [ ] Palette quantization through `quantette`
-- [ ] SIMD resizing through `fast_image_resize`
 
 ## License
 

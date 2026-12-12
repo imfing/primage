@@ -91,7 +91,7 @@ Without `-o`, naming collisions append a number to the full stem:
 
 On Unix, `--preview` renders images inline via the
 [Kitty graphics protocol](https://sw.kovidgoyal.net/kitty/graphics-protocol/).
-It works in Ghostty, kitty, WezTerm and Konsole.
+It works in Ghostty, kitty, WezTerm, Konsole and Rex.
 
 - Preview-only mode decodes the input, applies transforms and displays it
   without writing a file.

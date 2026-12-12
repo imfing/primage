@@ -63,14 +63,23 @@ pub fn supports_kitty() -> bool {
     if !std::io::stdout().is_terminal() {
         return false;
     }
-    let term = std::env::var("TERM").unwrap_or_default();
-    let term_program = std::env::var("TERM_PROGRAM").unwrap_or_default();
+    supports_kitty_env(|key| std::env::var(key).ok())
+}
+
+fn supports_kitty_env(get: impl Fn(&str) -> Option<String>) -> bool {
+    let term = get("TERM").unwrap_or_default();
+    let term_program = get("TERM_PROGRAM").unwrap_or_default();
     term.contains("kitty")
         || term.contains("ghostty")
-        || matches!(term_program.as_str(), "ghostty" | "WezTerm" | "kitty")
-        || std::env::var_os("KITTY_WINDOW_ID").is_some()
-        || std::env::var_os("WEZTERM_EXECUTABLE").is_some()
-        || std::env::var_os("KONSOLE_VERSION").is_some()
+        || term == "xterm-rex"
+        || matches!(
+            term_program.as_str(),
+            "ghostty" | "WezTerm" | "kitty" | "rex"
+        )
+        || get("KITTY_WINDOW_ID").is_some()
+        || get("WEZTERM_EXECUTABLE").is_some()
+        || get("KONSOLE_VERSION").is_some()
+        || get("REX_BLOCK").is_some()
 }
 
 /// Render an image in the terminal at its prepared pixel size.
@@ -165,5 +174,22 @@ mod tests {
         assert!(chunks[3].ends_with("m=0;AAA") || chunks[3].contains("m=0;"));
         assert!(!chunks[1].contains("a=T")); // only the first chunk carries control data
         assert_eq!(s.chars().filter(|&c| c == '\n').count(), 1);
+    }
+
+    #[test]
+    fn detects_known_kitty_graphics_terminals() {
+        let env = |pairs: &[(&str, &str)]| {
+            let map: std::collections::HashMap<_, _> = pairs.iter().copied().collect();
+            supports_kitty_env(|k| map.get(k).map(|v| (*v).to_string()))
+        };
+
+        assert!(env(&[("TERM", "xterm-kitty")]));
+        assert!(env(&[("TERM", "xterm-ghostty")]));
+        assert!(env(&[("TERM", "xterm-rex")]));
+        assert!(env(&[("TERM_PROGRAM", "rex")]));
+        assert!(env(&[("REX_BLOCK", "block:123")]));
+        assert!(env(&[("TERM_PROGRAM", "WezTerm")]));
+        assert!(env(&[("KONSOLE_VERSION", "240200")]));
+        assert!(!env(&[("TERM", "xterm-256color")]));
     }
 }

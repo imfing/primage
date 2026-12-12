@@ -75,10 +75,10 @@ primage [OPTIONS] <INPUT>...
 -v, --verbose...           Show processing details; repeat for stage timings
 ```
 
-Input decoding supports JPEG, PNG, WebP, GIF, TIFF, BMP, ICO, TGA, PNM and QOI
-through an 8-bit RGBA pipeline. EXIF orientation is applied before requested
-rotation and resizing. Use `-v` for processing details or `-vv` to include
-decode, transform, encode and write timings.
+Input decoding supports JPEG, PNG, WebP, GIF, TIFF, BMP, ICO, TGA, PNM, QOI
+and JPEG XL through an 8-bit RGBA pipeline. EXIF orientation is applied before
+requested rotation and resizing. Use `-v` for processing details or `-vv` to
+include decode, transform, encode and write timings.
 
 Without `-o`, naming collisions append a number to the full stem:
 `photo.jpg` becomes `photo1.jpg`, and `photo.min.jpg` becomes
@@ -129,11 +129,12 @@ Build from a checkout with a custom feature set:
 cargo build --release --no-default-features --features avif
 ```
 
-Not supported yet: JPEG XL (no mature pure-Rust encoder;
-[`jxl-oxide`](https://crates.io/crates/jxl-oxide) is decode-only) and palette
-quantization. HEIC/HEIF input decoding is desirable, but currently blocked on a
-license-compatible, cross-platform backend; HEIC encoding is not planned
-because of HEVC licensing concerns.
+Not supported yet: JPEG XL encoding (no mature, permissively licensed
+pure-Rust encoder; JPEG XL decoding is supported through
+[`jxl`](https://crates.io/crates/jxl)) and palette quantization. HEIC/HEIF
+input decoding is desirable, but currently blocked on a license-compatible,
+cross-platform backend; HEIC encoding is not planned because of HEVC licensing
+concerns.
 
 ## Portability
 
@@ -143,7 +144,6 @@ the same operating system and architecture without installing codec libraries.
 
 ## Roadmap
 
-- [ ] JPEG XL decoding through `jxl` (`jxl-rs`) or `jxl-oxide`
 - [ ] AVIF decoding when a suitable pure-Rust decoder matures
 - [ ] Palette quantization through `quantette`
 

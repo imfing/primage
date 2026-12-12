@@ -5,7 +5,9 @@
 
 use std::collections::HashSet;
 use std::fmt::{self, Write as _};
+use std::io::Read as _;
 use std::path::{Path, PathBuf};
+use std::sync::Once;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
@@ -153,8 +155,36 @@ pub fn plan(input: &Path, args: &Cli, taken: &mut HashSet<PathBuf>) -> Result<Pl
     })
 }
 
+/// Register external decoding hooks with the `image` crate once per process.
+fn register_decoders() {
+    static REGISTERED: Once = Once::new();
+    REGISTERED.call_once(|| {
+        jxl_image_rs_integration::register_image_decoding_hook();
+    });
+}
+
+fn is_jxl(path: &Path) -> bool {
+    const CODESTREAM: [u8; 2] = [0xff, 0x0a];
+    const CONTAINER: [u8; 12] = [
+        0x00, 0x00, 0x00, 0x0c, b'J', b'X', b'L', b' ', 0x0d, 0x0a, 0x87, 0x0a,
+    ];
+    if let Ok(mut file) = std::fs::File::open(path) {
+        let mut header = [0u8; 12];
+        if let Ok(n) = file.read(&mut header) {
+            let bytes = &header[..n];
+            if bytes.starts_with(&CODESTREAM) || bytes.starts_with(&CONTAINER) {
+                return true;
+            }
+        }
+    }
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("jxl"))
+}
+
 /// Execute a plan: decode, preprocess, encode, write.
 pub fn run(plan: &Plan, args: &Cli, preview_pixel_width: Option<u32>) -> Result<Report> {
+    register_decoders();
     let total_started = Instant::now();
     let input_size = std::fs::metadata(&plan.input)
         .with_context(|| format!("cannot read {}", plan.input.display()))?
@@ -164,10 +194,11 @@ pub fn run(plan: &Plan, args: &Cli, preview_pixel_width: Option<u32>) -> Result<
     let reader = ImageReader::open(&plan.input)
         .with_context(|| format!("cannot open {}", plan.input.display()))?
         .with_guessed_format()?;
-    let input_format = reader
-        .format()
-        .map(|format| format!("{format:?}").to_uppercase())
-        .unwrap_or_else(|| "UNKNOWN".to_string());
+    let input_format = match reader.format() {
+        Some(format) => format!("{format:?}").to_uppercase(),
+        None if is_jxl(&plan.input) => "JXL".to_string(),
+        None => "UNKNOWN".to_string(),
+    };
     let mut decoder = reader
         .into_decoder()
         .with_context(|| format!("cannot create decoder for {}", plan.input.display()))?;
@@ -731,5 +762,68 @@ mod tests {
                 .format_with_verbosity(args.verbose)
                 .contains("orientation:")
         );
+    }
+
+    // Minimal 3×3 lossless RGBA JPEG XL codestream (from libjxl/jxl-rs test suite, BSD-3-Clause).
+    const TEST_JXL_CODESTREAM: &[u8] = &[
+        0xff, 0x0a, 0x10, 0x10, 0xb0, 0xa0, 0x72, 0x6f, 0x15, 0x45, 0x08, 0x10, 0x10, 0x00, 0xc8,
+        0x00, 0x4b, 0x18, 0x8b, 0x15, 0x0a, 0x25, 0x82, 0xec, 0x76, 0x40, 0xf9, 0x96, 0x6d, 0xe9,
+        0x00, 0x43, 0xf9, 0xd7, 0x2f, 0xe6, 0x56, 0x40, 0x2a, 0x35, 0x1b, 0x3e, 0xed, 0x8f, 0x3e,
+        0xbf, 0x28, 0x4a, 0x29, 0x4e, 0x60, 0x9f, 0xfa, 0xbf, 0x8c, 0xfa, 0x25, 0x2f, 0x5e, 0x4b,
+        0x9c, 0x98, 0x08, 0x00, 0x00, 0x00,
+    ];
+
+    fn wrap_jxl_container(codestream: &[u8]) -> Vec<u8> {
+        let mut out = Vec::new();
+        // JXL signature box (12 bytes)
+        out.extend_from_slice(&[
+            0x00, 0x00, 0x00, 0x0c, b'J', b'X', b'L', b' ', 0x0d, 0x0a, 0x87, 0x0a,
+        ]);
+        // File Type box: major brand "jxl ", minor version 0, compatible brand "jxl "
+        out.extend_from_slice(&20u32.to_be_bytes());
+        out.extend_from_slice(b"ftypjxl \x00\x00\x00\x00jxl ");
+        // jxlc box containing the bare codestream
+        let box_len = (8 + codestream.len()) as u32;
+        out.extend_from_slice(&box_len.to_be_bytes());
+        out.extend_from_slice(b"jxlc");
+        out.extend_from_slice(codestream);
+        out
+    }
+
+    #[test]
+    fn jxl_codestream_converts_to_png_and_reports_format() {
+        let dir = TempDir::new("jxl-codestream");
+        let input = dir.path("sample.jxl");
+        let output = dir.path("sample.png");
+        std::fs::write(&input, TEST_JXL_CODESTREAM).unwrap();
+
+        let args = args(&[
+            "primage",
+            input.to_str().unwrap(),
+            "-o",
+            output.to_str().unwrap(),
+            "-v",
+        ]);
+        let plan = plan(&input, &args, &mut HashSet::new()).unwrap();
+        let report = run(&plan, &args, None).unwrap();
+
+        assert_eq!(report.dimensions, (3, 3));
+        assert!(report.format_with_verbosity(1).contains("input: JXL, 3×3"));
+        let decoded = image::open(&output).unwrap();
+        assert_eq!((decoded.width(), decoded.height()), (3, 3));
+    }
+
+    #[test]
+    fn jxl_container_is_detected_by_signature_without_extension() {
+        let dir = TempDir::new("jxl-container");
+        let input = dir.path("sample.bin");
+        std::fs::write(&input, wrap_jxl_container(TEST_JXL_CODESTREAM)).unwrap();
+
+        let args = args(&["primage", input.to_str().unwrap(), "--preview", "-v"]);
+        let plan = plan(&input, &args, &mut HashSet::new()).unwrap();
+        let report = run(&plan, &args, None).unwrap();
+
+        assert_eq!(report.dimensions, (3, 3));
+        assert!(report.format_with_verbosity(1).contains("input: JXL, 3×3"));
     }
 }

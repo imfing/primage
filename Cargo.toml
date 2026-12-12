@@ -2,7 +2,7 @@
 name = "primage"
 version = "0.2.1"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.89"
 description = "A fast CLI for compressing and converting images (JPEG, PNG, WebP, AVIF, QOI)"
 license = "Apache-2.0"
 repository = "https://github.com/imfing/primage"
@@ -39,6 +39,7 @@ image = { version = "0.25", default-features = false, features = [
     "webp",
 ] }
 image-webp = "0.2"
+jxl-image-rs-integration = "0.8"
 # Library only (skip oxipng's own CLI deps); keep rayon parallelism + zopfli.
 oxipng = { version = "10", default-features = false, features = ["parallel", "zopfli"] }
 mozjpeg = { version = "0.10", optional = true }

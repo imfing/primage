@@ -9,7 +9,7 @@ use crate::codecs::Format;
 
 /// Compress and convert images — inspired by Squoosh.
 ///
-/// Decodes JPEG, PNG, WebP, GIF, TIFF, BMP, ICO, TGA, PNM and QOI,
+/// Decodes JPEG, PNG, WebP, GIF, TIFF, BMP, ICO, TGA, PNM, QOI and JPEG XL,
 /// and encodes to JPEG (MozJPEG), PNG (OxiPNG), WebP, AVIF and QOI.
 #[derive(Parser, Debug)]
 #[command(name = "primage", version, about, long_about)]

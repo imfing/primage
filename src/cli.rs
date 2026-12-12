@@ -3,17 +3,30 @@
 use std::path::PathBuf;
 use std::str::FromStr;
 
-use clap::{Parser, ValueEnum};
+use clap::{Parser, Subcommand, ValueEnum};
 
 use crate::codecs::Format;
+
+/// Agent skill document printed by `primage skill`.
+pub const SKILL_MD: &str = include_str!("../skills/primage/SKILL.md");
 
 /// Compress and convert images — inspired by Squoosh.
 ///
 /// Decodes JPEG, PNG, WebP, GIF, TIFF, BMP, ICO, TGA, PNM, QOI and JPEG XL,
 /// and encodes to JPEG (MozJPEG), PNG (OxiPNG), WebP, AVIF and QOI.
 #[derive(Parser, Debug)]
-#[command(name = "primage", version, about, long_about)]
+#[command(
+    name = "primage",
+    version,
+    about,
+    long_about,
+    args_conflicts_with_subcommands = true,
+    subcommand_negates_reqs = true
+)]
 pub struct Cli {
+    #[command(subcommand)]
+    pub command: Option<Command>,
+
     /// Input image file(s)
     #[arg(required = true, value_name = "INPUT")]
     pub inputs: Vec<PathBuf>,
@@ -83,6 +96,12 @@ pub struct Cli {
     /// Show processing details; repeat for stage timings
     #[arg(short, long, action = clap::ArgAction::Count)]
     pub verbose: u8,
+}
+
+#[derive(Subcommand, Debug, PartialEq, Eq)]
+pub enum Command {
+    /// Print the agent skill file (SKILL.md) to stdout
+    Skill,
 }
 
 impl Cli {
@@ -214,5 +233,39 @@ mod tests {
     fn verbose_flag_counts_occurrences() {
         let args = Cli::try_parse_from(["primage", "photo.jpg", "-vv"]).unwrap();
         assert_eq!(args.verbose, 2);
+    }
+
+    #[test]
+    fn skill_subcommand_parses_without_inputs() {
+        let args = Cli::try_parse_from(["primage", "skill"]).unwrap();
+        assert_eq!(args.command, Some(Command::Skill));
+        assert!(args.inputs.is_empty());
+        assert!(SKILL_MD.starts_with("---\nname: primage\n"));
+    }
+
+    #[test]
+    fn skill_subcommand_rejects_extra_args() {
+        assert!(Cli::try_parse_from(["primage", "skill", "-q", "75"]).is_err());
+        assert!(Cli::try_parse_from(["primage", "skill", "photo.jpg"]).is_err());
+    }
+
+    #[test]
+    fn conversion_flags_treat_skill_as_input_path() {
+        let args = Cli::try_parse_from(["primage", "-q", "75", "skill"]).unwrap();
+        assert_eq!(args.command, None);
+        assert_eq!(args.quality, Some(75));
+        assert_eq!(args.inputs, vec![PathBuf::from("skill")]);
+    }
+
+    #[test]
+    fn bare_invocation_still_requires_inputs() {
+        assert!(Cli::try_parse_from(["primage"]).is_err());
+    }
+
+    #[test]
+    fn double_dash_allows_input_named_skill() {
+        let args = Cli::try_parse_from(["primage", "--", "skill"]).unwrap();
+        assert_eq!(args.command, None);
+        assert_eq!(args.inputs, vec![PathBuf::from("skill")]);
     }
 }

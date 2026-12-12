@@ -12,6 +12,11 @@ use rayon::prelude::*;
 fn main() -> anyhow::Result<()> {
     let mut args = cli::Cli::parse();
 
+    if let Some(cli::Command::Skill) = args.command {
+        print!("{}", cli::SKILL_MD);
+        return Ok(());
+    }
+
     if args.preview && !term::supports_kitty() {
         if args.preview_only() {
             anyhow::bail!(

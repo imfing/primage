@@ -57,6 +57,7 @@ Prebuilt binaries for macOS, Linux and Windows are available from the
 
 ```console
 primage [OPTIONS] <INPUT>...
+primage skill
 
 -o, --output <PATH>        Output file, or directory when processing multiple inputs
 -f, --format <FORMAT>      jpeg | png | webp | avif | qoi   (default: same as input)

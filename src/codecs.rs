@@ -158,9 +158,9 @@ fn encode_jpeg(img: &RgbaImage, opts: &EncodeOptions) -> Result<Vec<u8>> {
     started.finish().context("mozjpeg: finish failed")
 }
 
-/// Pure-Rust baseline JPEG from the `image` crate. Progressive encoding and
-/// trellis optimization don't exist in pure Rust yet — build with
-/// `--features mozjpeg` for those.
+/// Pure-Rust baseline JPEG fallback from the `image` crate. Build with
+/// `--features mozjpeg` (enabled by default) for progressive scans and
+/// trellis optimization.
 #[cfg(not(feature = "mozjpeg"))]
 fn encode_jpeg(img: &RgbaImage, opts: &EncodeOptions) -> Result<Vec<u8>> {
     let quality = opts.quality.unwrap_or(75);

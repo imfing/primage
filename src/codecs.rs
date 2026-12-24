@@ -215,12 +215,14 @@ fn encode_png(img: &RgbaImage, opts: &EncodeOptions) -> Result<Vec<u8>> {
 #[cfg(feature = "libwebp")]
 fn encode_webp(img: &RgbaImage, opts: &EncodeOptions) -> Result<Vec<u8>> {
     let encoder = webp::Encoder::from_rgba(img.as_raw(), img.width(), img.height());
-    let encoded = if opts.lossless {
-        encoder.encode_lossless()
+    let quality = if opts.lossless {
+        75.0
     } else {
-        let quality = opts.quality.unwrap_or(75);
-        encoder.encode(f32::from(quality))
+        f32::from(opts.quality.unwrap_or(75))
     };
+    let encoded = encoder
+        .encode_simple(opts.lossless, quality)
+        .map_err(|e| anyhow::anyhow!("WebP encode failed: {e:?}"))?;
     Ok(encoded.to_vec())
 }
 
@@ -340,6 +342,16 @@ mod tests {
         };
         let bytes = encode(&test_image(), Format::Webp, &opts).unwrap();
         assert_eq!(roundtrip(&bytes), (32, 24));
+    }
+
+    #[cfg(feature = "libwebp")]
+    #[test]
+    fn oversized_webp_returns_error() {
+        let img = RgbaImage::new(16_384, 8);
+        for lossless in [false, true] {
+            let opts = EncodeOptions { lossless, ..opts() };
+            assert!(encode(&img, Format::Webp, &opts).is_err());
+        }
     }
 
     #[test]
